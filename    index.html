@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shule Desk - School Management</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#f1f5f1}
+.header{background:#0F3D2E;color:white;padding:20px;text-align:center}
+.header h1{font-size:26px}.header p{opacity:.8;font-size:13px}
+.card{background:white;margin:15px;border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+input,select{width:100%;padding:13px;margin:8px 0;border:1px solid #ddd;border-radius:10px;font-size:15px}
+.btn{background:#C6D92E;color:#0F3D2E;border:none;width:100%;padding:14px;border-radius:12px;font-weight:bold;font-size:16px;cursor:pointer}
+.btn-dark{background:#0F3D2E;color:white}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center}
+.menu{padding:12px;background:#f8f9f8;border-radius:12px;cursor:pointer;font-size:13px}
+.menu b{font-size:22px;display:block}
+.stat{display:flex;gap:12px;margin-bottom:12px}
+.stat div{flex:1;background:#f8f9f8;padding:12px;border-radius:12px}
+.stat span{font-size:22px;font-weight:bold;color:#0F3D2E}
+.tabs{display:flex;gap:8px;margin:15px}
+.tabs button{flex:1;padding:10px;border-radius:20px;border:1px solid #0F3D2E;background:white;cursor:pointer}
+.tabs button.active{background:#0F3D2E;color:white}
+.hidden{display:none}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid #eee;text-align:left}
+.small{font-size:12px;color:#666;text-align:center;margin-top:10px}
+.link{color:#0F3D2E;font-weight:bold;cursor:pointer;text-align:center;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="header"><h1>🎓 Shule Desk</h1><p>School Management Portal</p></div>
+
+<!-- SIGN UP -->
+<div id="signup" class="card">
+<h2>Create Account</h2>
+<input id="su_school" placeholder="School Name">
+<input id="su_name" placeholder="Admin Name">
+<input id="su_phone" placeholder="Phone +256...">
+<input id="su_email" placeholder="Email">
+<input id="su_pass" type="password" placeholder="Password">
+<select id="su_role"><option>Head</option><option>Bursar</option><option>Teacher</option></select>
+<button class="btn" onclick="signup()">Create Account</button><button class="btn btn-dark" style="margin-top:10px" onclick="adminLogin()">I am Faruk - Admin Login</button>
+<p class="link" onclick="show('login')">Already have account? Log in</p>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="card hidden">
+<h2>Welcome Back</h2>
+<input id="li_phone" placeholder="Phone or Email">
+<input id="li_pass" type="password" placeholder="Password">
+<button class="btn" onclick="login()">Login</button>
+<p class="link" onclick="show('signup')">Don't have account? Sign up</p>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dash" class="hidden">
+<div class="tabs">
+<button class="active">Overview</button><button>Head</button><button>Bursar</button>
+</div>
+<div class="card">
+<div class="grid">
+<div class="menu" onclick="showSection('students')">📱<b>SMS</b></div>
+<div class="menu" onclick="showSection('students')">👥<b>Students</b></div>
+<div class="menu" onclick="showSection('attendance')">✅<b>Attendance</b></div>
+<div class="menu" onclick="showSection('fees')">💰<b>Fees</b></div>
+<div class="menu" onclick="showSection('fees')">📝<b>Marks</b></div>
+<div class="menu" onclick="showSection('students')">📊<b>Reports</b></div>
+</div>
+</div>
+<div class="card">
+<div class="stat"><div>Students<br><span id="cStudents">2</span></div><div>Present Today<br><span id="cPresent">0</span></div></div>
+<div class="stat"><div>Fees Collected<br><span id="cCollected">UGX 15,000</span></div><div>Outstanding<br><span style="color:red" id="cOut">UGX 395,000</span></div></div>
+<p><b>Students per class</b></p>
+<p>Primary 1: 1 student</p><p>Primary 2: 1 student</p>
+</div>
+
+<div id="students" class="card">
+<h3>Students</h3>
+<input id="st_name" placeholder="Student Name">
+<input id="st_class" placeholder="Class e.g. P.1">
+<button class="btn btn-dark" onclick="addStudent()">+ Add Student</button>
+<table><thead><tr><th>Name</th><th>Class</th></tr></thead><tbody id="stList"></tbody></table>
+</div>
+
+<div id="fees" class="card">
+<h3>Fees</h3>
+<input id="fee_amt" type="number" placeholder="Amount e.g. 15000">
+<button class="btn btn-dark" onclick="addFee()">Record Payment</button>
+<p class="small">Total Expected: UGX 410,000</p>
+</div>
+
+<div id="attendance" class="card">
+<h3>Attendance - Today</h3>
+<button class="btn btn-dark" onclick="markPresent()">Mark All Present ✅</button>
+<p class="small" id="attMsg">0 present today</p>
+</div>
+<button class="btn" style="margin:15px" onclick="logout()">Logout</button>
+</div>
+
+<script>
+let students = JSON.parse(localStorage.getItem('students')||'[{"name":"Amina","class":"P.1"},{"name":"John","class":"P.2"}]');
+let collected = parseInt(localStorage.getItem('collected')||'15000');
+let present = parseInt(localStorage.getItem('present')||'0');
+function show(id){['signup','login','dash'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');}
+function showSection(id){document.getElementById(id).scrollIntoView({behavior:'smooth'});}
+function signup(){
+  let school=document.getElementById('su_school').value;
+  let phone=document.getElementById('su_phone').value, pass=document.getElementById('su_pass').value;
+  if(!phone||!pass) return alert('Fill phone and password');
+  let all = JSON.parse(localStorage.getItem('allSchools')||'[]');
+  all.push({school:school, phone:phone, pass:pass, status:'pending'});
+  localStorage.setItem('allSchools', JSON.stringify(all));
+  localStorage.setItem('user',JSON.stringify({phone,pass}));
+  alert('Sent to Faruk for approval! Wait for approval.');
+  show('login');
+}
+function login(){
+  let all = JSON.parse(localStorage.getItem('allSchools')||'[]');
+  let phone=document.getElementById('li_phone').value, pass=document.getElementById('li_pass').value;
+  let found = all.find(u=>u.phone===phone && u.pass===pass);
+  if(!found) return alert('Wrong phone or password. Sign up first.');
+  if(found.status==='pending') return alert('⏳ Waiting for Faruk to approve your school. Please wait.');
+  show('dash'); render();
+}
+function adminLogin(){
+  let pin = prompt('Faruk, enter Admin PIN:');
+  if(pin!=='1234') return alert('Wrong PIN');
+  let all = JSON.parse(localStorage.getItem('allSchools')||'[]');
+  if(all.length===0) return alert('No schools waiting yet.');
+  let msg = 'Schools waiting:\n\n' + all.map((s,i)=> (i+1)+'. '+s.school+' - '+s.phone+' - '+s.status).join('\n') + '\n\nType the NUMBER to approve:';
+  let num = prompt(msg);
+  let idx = parseInt(num)-1;
+  if(all[idx]){ all[idx].status='approved'; localStorage.setItem('allSchools', JSON.stringify(all)); alert('Approved! '+all[idx].school+' can now login.'); }
+}
+  let phone=document.getElementById('su_phone').value, pass=document.getElementById('su_pass').value;
+  if(!phone||!pass) return alert('Fill phone and password');
+  localStorage.setItem('user',JSON.stringify({phone,pass})); alert('Account created! Now login'); show('login');
+}
+function login(){
+  let u=JSON.parse(localStorage.getItem('user')||'{}');
+  let phone=document.getElementById('li_phone').value, pass=document.getElementById('li_pass').value;
+  if(phone===u.phone && pass===u.pass){show('dash');render();}
+  else alert('Wrong phone or password. Sign up first if new.');
+}
+function render(){
+  document.getElementById('stList').innerHTML=students.map(s=>`<tr><td>${s.name}</td><td>${s.class}</td></tr>`).join('');
+  document.getElementById('cStudents').innerText=students.length;
+  document.getElementById('cCollected').innerText='UGX '+collected.toLocaleString();
+  document.getElementById('cOut').innerText='UGX '+(410000-collected).toLocaleString();
+  document.getElementById('cPresent').innerText=present;
+  document.getElementById('attMsg').innerText=present+' present today';
+}
+function addStudent(){
+  let n=document.getElementById('st_name').value, c=document.getElementById('st_class').value;
+  if(!n) return alert('Enter name'); students.push({name:n,class:c}); localStorage.setItem('students',JSON.stringify(students)); render();
+}
+function addFee(){
+  let a=parseInt(document.getElementById('fee_amt').value||'0'); collected+=a; localStorage.setItem('collected',collected); render(); alert('Payment saved!');
+}
+function markPresent(){present=students.length;localStorage.setItem('present',present);render();}
+function logout(){show('login');}
+render();
+</script>
+</body>
+</html>
